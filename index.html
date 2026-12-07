@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e171c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Мои смены">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Мои смены</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойный ночной помощник, коротко и по делу
+   IDEA: карманный табель ночной смены — календарь как график на стене
+   PICTURE: большой отсчёт до смены + сетка месяца с ночами
+   COLOUR and TYPE: глубокая ночь, коралловые ночи, жёлтые доп. смены; Unbounded + Manrope
+   LAYOUT: одна колонка до 720px, вкладки снизу заголовка, лист редактирования снизу */
+:root{color-scheme:dark;--bg:#0e171c;--pan:#16242c;--pan2:#1d2f38;--ink:#eef2ee;--mut:#93a8ad;--line:#263a44;--work:#ff7a59;--extra:#f2c14e;--rest:#2c4a55;--sick:#9d8bd6;--ok:#5cc8a8;--bad:#ff6b6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+.welcome{background:var(--work);color:#22110a;border-radius:16px;padding:14px;margin-bottom:8px}.welcome b{display:block;font-family:Unbounded,sans-serif;font-size:17px;margin-bottom:4px}
+h1,h2,.big{font-family:Unbounded,Manrope,sans-serif;line-height:1.08;margin:0}
+h1{font-size:15px;font-weight:500;color:var(--mut)}
+h2{font-size:18px;font-weight:500;margin:22px 0 10px}
+.hero{background:radial-gradient(120% 90% at 100% 0,#2a3f4a 0,transparent 60%),var(--pan);border-radius:22px;padding:20px;margin-top:10px;position:relative;overflow:hidden}
+.hero .moon{position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6e0,#f3d9a4 60%,#c9a96a);opacity:.9;box-shadow:0 0 60px #f3d9a455}
+.hero .moon::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--pan);transform:translate(-34px,18px)}
+.lbl{font-size:13px;color:var(--mut)}
+.big{font-size:clamp(30px,8vw,44px);font-weight:700;margin:6px 0;position:relative}
+.sub{position:relative;color:#d7e0dc}
+.tip{margin-top:14px;background:#0e171c99;border-radius:14px;padding:12px 14px;position:relative}
+.tip b{color:var(--extra)}
+.tabs{display:flex;gap:6px;margin:16px 0 4px;overflow-x:auto}
+.tabs button{flex:1 0 auto}
+button{font:inherit;color:var(--ink);background:var(--pan2);border:0;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button.on,button.pri{background:var(--work);color:#1b0f0a;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--extra);outline-offset:2px}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px}
+.mnav .t{font-family:Unbounded,sans-serif;font-size:17px;text-transform:capitalize}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--mut);text-align:center;padding:2px 0}
+.c{min-height:62px;border-radius:10px;background:var(--pan);padding:5px 5px 4px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;cursor:pointer;position:relative;border:2px solid transparent}
+.c.e{background:none;cursor:default}
+.c .n{font-weight:800;font-size:14px}
+.c .k{font-size:10.5px;line-height:1.1}
+.c .s{font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.c.work{background:var(--work);color:#22110a}.c.work .s{color:#4a2216}
+.c.extra{background:var(--extra);color:#271d05}.c.extra .s{color:#5a4610}
+.c.rest{background:var(--rest)}
+.c.sick,.c.vac{background:var(--sick);color:#1a1530}
+.c.skip{background:var(--pan);text-decoration:line-through}
+.c.today{border-color:#fff}
+.c .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#fff}
+.c.work .dot,.c.extra .dot{background:#22110a}
+.c .pay{position:absolute;bottom:3px;right:4px;font-size:9.5px;font-weight:800;background:var(--ok);color:#06231b;border-radius:5px;padding:0 3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:10px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.card{background:var(--pan);border-radius:16px;padding:14px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpis .card .v{font-family:Unbounded,sans-serif;font-size:22px;margin-top:4px;white-space:nowrap}
+.bar{height:10px;background:var(--pan2);border-radius:6px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--work)}
+.st{font-size:12px;font-weight:800;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.st.ok{background:var(--ok);color:#06231b}.st.wait{background:var(--pan2);color:var(--mut)}.st.bad{background:var(--bad);color:#2a0606}.st.soon{background:var(--extra);color:#271d05}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 12px}
+textarea{min-height:80px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:0 12px;font-size:14px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.sheet>div{background:var(--pan);width:100%;max-width:720px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px max(4vw,16px) calc(26px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sheet>div{animation:none}}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.acts button{flex:1}
+.note{font-size:14px;color:#d7e0dc;white-space:pre-wrap;overflow-wrap:anywhere}
+.muted{color:var(--mut);font-size:13px}
+ul.tips{margin:0;padding-left:18px}ul.tips li{margin:5px 0}
+.hide{display:none}
+#sync{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row"><h1>Мои смены</h1><span id="sync"></span></div>
+  <section class="hero" aria-live="polite">
+    <div class="moon" aria-hidden="true"></div>
+    <div class="lbl" id="hLbl">Следующая смена</div>
+    <div class="big" id="hBig">—</div>
+    <div class="sub" id="hSub"></div>
+    <div class="tip" id="hTip"></div>
+    <button id="hSw" class="hide" style="position:relative;margin-top:12px;min-height:38px;font-size:14px"></button>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="cal" class="on">Календарь</button>
+    <button data-tab="pay">Выплаты</button>
+    <button data-tab="sum">Итоги</button>
+    <button data-tab="sleep">Сон</button>
+    <button data-tab="set">Настройки</button>
+  </nav>
+
+  <section id="t-cal">
+    <div class="mnav"><button id="prev" aria-label="Предыдущий месяц">‹</button><span class="t" id="mTitle"></span><button id="next" aria-label="Следующий месяц">›</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:var(--work)"></i>ночь</span><span><i style="background:var(--extra)"></i>доп. смена</span><span><i style="background:var(--rest)"></i>отсыпной</span><span><i style="background:var(--sick)"></i>больничный/отпуск</span><span><i style="background:var(--ok)"></i>ЗП — день выплаты</span></div>
+    <p class="muted">Нажми на день, чтобы поставить множитель, сумму, доп. смену или заметку. Смена записывается на дату, когда ты выходишь в 22:00.</p>
+    <div class="kpis" id="mK"></div>
+    <h2>Заметки месяца</h2>
+    <div id="mNotes"></div>
+  </section>
+
+  <section id="t-pay" class="hide">
+    <h2>Выплаты</h2>
+    <p class="muted" id="payRule"></p>
+    <div id="payList"></div>
+  </section>
+
+  <section id="t-sum" class="hide">
+    <h2>Итоги</h2>
+    <div class="kpis" id="allK"></div>
+    <h2>По месяцам</h2>
+    <div id="byMonth"></div>
+  </section>
+
+  <section id="t-sleep" class="hide">
+    <h2>Сон на неделю вперёд</h2>
+    <div id="sleepPlan"></div>
+    <h2>Что помогает</h2>
+    <div class="card"><ul class="tips">
+      <li>Плотные шторы или маска, беруши. Днём шумят собаки, соседи, стройки.</li>
+      <li>Кондиционер на 24–26°, в прохладе спится глубже.</li>
+      <li>Тёмные очки по дороге домой: утреннее солнце будит мозг.</li>
+      <li>Кофе и энергетики только до 2–3 ночи, иначе днём не уснёшь.</li>
+      <li>Ночью лёгкая еда: суп, рис, курица, фрукты. Плотно ешь после основного сна.</li>
+      <li>Пей воду всю смену. Обезвоживание добавляет усталости.</li>
+      <li>В полный выходной выйди на солнце утром, так проще вернуться в дневной режим.</li>
+      <li>Ставь телефон на «Не беспокоить» на время дневного сна.</li>
+    </ul></div>
+  </section>
+
+  <section id="t-set" class="hide">
+    <div class="welcome hide" id="welcome"><b>Привет! Настрой свой график</b>Укажи дату первой рабочей смены цикла, сколько дней работаешь и отдыхаешь, часы смены и ставку. Всё сохраняется только в этом телефоне.<div class="acts"><button class="pri" id="wDone" style="background:#22110a;color:#fff">Готово, к календарю</button></div></div>
+    <h2>График</h2>
+    <div class="card">
+      <div class="two"><div><label for="sTz">Время графика</label><select id="sTz"></select></div><div><label for="sTz2">Второе время</label><select id="sTz2"></select></div></div>
+      <p class="muted">Если поменять время графика, часы смены пересчитаются сами: 22:00 по Таю станет 18:00 по МСК.</p>
+      <label for="sStart">Первая рабочая смена цикла</label><input type="date" id="sStart">
+      <div class="two"><div><label for="sOn">Рабочих смен подряд</label><input type="number" id="sOn" min="1" max="7"></div><div><label for="sOff">Выходных подряд</label><input type="number" id="sOff" min="1" max="7"></div></div>
+      <div class="two"><div><label for="sFrom">Начало смены (<span class="zl"></span>)</label><input type="time" id="sFrom"></div><div><label for="sTo">Конец смены</label><input type="time" id="sTo"></div></div>
+    </div>
+    <h2>Деньги</h2>
+    <div class="card">
+      <div class="two"><div><label for="sRate">Ставка за смену</label><input type="number" id="sRate" inputmode="decimal" min="0" step="any" placeholder="например 3000"></div><div><label for="sCur">Валюта</label><select id="sCur"><option>₽</option><option>฿</option><option>$</option><option>USDT</option></select></div></div>
+      <label for="sRule">Когда приходит зарплата</label>
+      <select id="sRule">
+        <option value="prev">1-го за 1–15, 15-го за 16–конец прошлого месяца</option>
+        <option value="cur">15-го за 1–15 этого месяца, 1-го за 16–конец прошлого</option>
+      </select>
+    </div>
+    <h2>Резервная копия</h2>
+    <div class="card">
+      <p class="muted">Данные хранятся только в этом телефоне. Время от времени копируй резервную копию в заметки, чтобы ничего не потерять при смене телефона.</p>
+      <div class="acts"><button id="bCopy">Скопировать копию</button></div>
+      <label for="bIn">Вставить копию</label><textarea id="bIn" placeholder="Вставь сюда скопированный текст"></textarea>
+      <div class="acts"><button id="bLoad">Восстановить</button></div>
+      <p class="muted" id="bMsg"></p>
+    </div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="eT">
+  <div>
+    <div class="row"><h2 id="eT" style="margin:0"></h2><button id="eX" aria-label="Закрыть">✕</button></div>
+    <p class="muted" id="eSched"></p>
+    <label>Что было в этот день</label>
+    <div class="chips" id="eSt"></div>
+    <label>Множитель ставки</label>
+    <div class="chips" id="eMc"></div>
+    <div class="two"><div><label for="eMult">Свой множитель</label><input type="number" id="eMult" step="0.1" min="0" inputmode="decimal"></div><div><label for="eHrs">Часы</label><input type="number" id="eHrs" step="0.5" min="0" inputmode="decimal"></div></div>
+    <div class="two"><div><label for="eAmt">Сумма вручную</label><input type="number" id="eAmt" step="any" inputmode="decimal"></div><div><label for="eBon">Премия / доплата</label><input type="number" id="eBon" step="any" inputmode="decimal" placeholder="0"></div></div>
+    <p class="muted" id="eCalc"></p>
+    <label for="eNote">Заметка</label><textarea id="eNote" placeholder="Как прошла смена, что не забыть…"></textarea>
+    <div class="acts"><button id="eReset">Сбросить день</button><button class="pri" id="eSave">Сохранить</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DOW=['вс','пн','вт','ср','чт','пт','сб'];
+const ST={'':'По графику',extra:'Доп. смена',skip:'Не вышла',sick:'Больничный',vac:'Отпуск'};
+const DEVTZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Moscow'}catch(e){return'Europe/Moscow'}})();
+const DEF={set:{start:'2026-12-03',on:2,off:2,from:'22:00',to:'10:00',rate:0,cur:'₽',rule:'prev',tz:DEVTZ,tz2:DEVTZ==='Europe/Moscow'?'':'Europe/Moscow',show:'w'},days:{},pays:{}};
+const TZ={'Asia/Bangkok':'Тай','Europe/Moscow':'МСК','Europe/Kaliningrad':'Калининград','Europe/Samara':'Самара','Asia/Yekaterinburg':'Екатеринбург','Asia/Omsk':'Омск','Asia/Novosibirsk':'Новосибирск','Asia/Irkutsk':'Иркутск','Asia/Vladivostok':'Владивосток','Asia/Almaty':'Алматы','Asia/Tashkent':'Ташкент','Asia/Tbilisi':'Тбилиси','Asia/Yerevan':'Ереван','Europe/Minsk':'Минск','Europe/Istanbul':'Турция','Asia/Dubai':'Дубай','Asia/Ho_Chi_Minh':'Вьетнам','Asia/Makassar':'Бали','Asia/Kolkata':'Индия'};
+if(!TZ[DEVTZ])TZ[DEVTZ]=DEVTZ.split('/').pop().replace(/_/g,' ');
+const tzl=z=>TZ[z]||z;
+let S=JSON.parse(JSON.stringify(DEF));{const d=new Date();S.set.start=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const P=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const hm=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+(m||0)};
+const shiftLen=()=>{let l=hm(S.set.to)-hm(S.set.from);if(l<=0)l+=1440;return l/60};
+function parts(ms,tz){const o={};for(const p of new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ms)))o[p.type]=p.value;return o}
+function offz(tz,ms){const p=parts(ms,tz);return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute)-Math.floor(ms/6e4)*6e4}
+function zoned(s,t,tz){const[y,m,d]=s.split('-').map(Number);const g=Date.UTC(y,m-1,d,0,hm(t));let r=g-offz(tz,g);return g-offz(tz,r)}
+const dIn=(ms,tz)=>{const p=parts(ms,tz);return p.year+'-'+p.month+'-'+p.day};
+const tIn=(ms,tz)=>{const p=parts(ms,tz);return String(+p.hour%24).padStart(2,'0')+':'+p.minute};
+const W=()=>S.set.tz||'Asia/Bangkok',A=()=>S.set.tz2&&S.set.tz2!==W()?S.set.tz2:'';
+const priZ=()=>S.set.show==='a'&&A()?A():W(),secZ=()=>priZ()===W()?A():W();
+const todayS=()=>dIn(Date.now(),W());
+const tt=ms=>tIn(ms,priZ())+' '+tzl(priZ())+(secZ()?' · '+tIn(ms,secZ())+' '+tzl(secZ()):'');
+const money=v=>(Math.round(v*100)/100).toLocaleString('ru-RU')+' '+S.set.cur;
+const fmtD=d=>d.getDate()+' '+MONG[d.getMonth()];
+function sched(s){const on=+S.set.on||2,off=+S.set.off||2,c=on+off;const m=((diff(P(S.set.start),P(s))%c)+c)%c;return m<on?'work':m===on?'rest':'off'}
+const rec=s=>S.days[s]||{};
+function isWork(s){const st=rec(s).st||'';return st==='extra'||(st===''&&sched(s)==='work')}
+function kind(s){const st=rec(s).st||'';if(st)return st;return sched(s)}
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+function earn(s){const r=rec(s),a=num(r.amt);let v=a!=null?a:isWork(s)?(+S.set.rate||0)*(num(r.mult)??1):0;return v+(num(r.bonus)||0)}
+function hours(s){return isWork(s)?(num(rec(s).hrs)??shiftLen()):0}
+
+/* ---- выплаты ---- */
+function period(pd){const d=P(pd);const pm=new Date(d.getFullYear(),d.getMonth()-1,1);const last=new Date(d.getFullYear(),d.getMonth(),0).getDate();
+  if(S.set.rule==='cur'&&d.getDate()===15)return[new Date(d.getFullYear(),d.getMonth(),1),new Date(d.getFullYear(),d.getMonth(),15)];
+  if(S.set.rule==='cur'&&d.getDate()===1)return[new Date(pm.getFullYear(),pm.getMonth(),16),new Date(pm.getFullYear(),pm.getMonth(),last)];
+  if(d.getDate()===1)return[new Date(pm.getFullYear(),pm.getMonth(),1),new Date(pm.getFullYear(),pm.getMonth(),15)];
+  return[new Date(pm.getFullYear(),pm.getMonth(),16),new Date(pm.getFullYear(),pm.getMonth(),last)]}
+function sumRange(a,b){let e=0,n=0,h=0;for(let d=a;d<=b;d=add(d,1)){const s=ymd(d);e+=earn(s);if(isWork(s)){n++;h+=hours(s)}}return{e,n,h}}
+const paydayOf=s=>{const d=P(s);for(let i=0;i<70;i++){const x=add(d,i);if(x.getDate()===1||x.getDate()===15){const[a,b]=period(ymd(x));if(d>=a&&d<=b)return ymd(x)}}return null};
+
+/* ---- состояние и сохранение ---- */
+let ref=null,saving=false,again=false,tmr=null;
+function save(){try{localStorage.setItem('smeny',JSON.stringify(S))}catch(e){}clearTimeout(tmr);tmr=setTimeout(push,500)}
+async function push(){return;if(saving){again=true;return}saving=true;$('sync').textContent='сохраняю…';
+  try{await ref.set(JSON.parse(JSON.stringify(S)));$('sync').textContent='сохранено'}catch(e){$('sync').textContent=e&&e.code==='quota_exceeded'?'нет места':'сохранено на телефоне'}
+  saving=false;if(again){again=false;push()}}
+function merge(x){if(!x||typeof x!=='object')return;S={set:{...DEF.set,...(x.set||{})},days:x.days||{},pays:x.pays||{}}}
+let first=true;try{const x=localStorage.getItem('smeny');if(x){merge(JSON.parse(x));first=false}}catch(e){}
+
+/* ---- герой ---- */
+function at(s,t){return new Date(zoned(s,t,W()))}
+function nextShift(){const now=new Date();const t0=add(P(todayS()),-1);
+  for(let i=0;i<120;i++){const s=ymd(add(t0,i));if(!isWork(s))continue;const a=at(s,S.set.from);let b=at(s,S.set.to);if(b<=a)b=at(ymd(add(P(s),1)),S.set.to);if(now<b)return{s,a,b,now:now>=a}}return null}
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return(d?d+' д ':'')+(h||d?h+' ч ':'')+(d?'':mi+' мин')};
+function tipFor(s){const p=isWork(ymd(add(P(s),-1))),c=isWork(s),n=isWork(ymd(add(P(s),1)));const f=S.set.from,to=S.set.to;
+  if(c&&!p)return['Первая ночь','Утром встань как обычно. Днём поспи <b>15:00–19:00</b>, поешь и выходи к '+f+'.'];
+  if(c&&p)return['Ночь подряд','После прошлой смены ложись сразу, около <b>11:00</b>, и спи до <b>18–19</b>. Это главный сон, не урезай его.'];
+  if(!c&&p)return['Отсыпной','После смены короткий сон <b>11:00–14:30</b>. Дальше держись до <b>22–23</b> и ложись ночью. Только лёгкие дела.'];
+  if(!c&&n)return['Завтра в ночь','Сегодня свободный день. Ложись в <b>23:00</b>, а завтра днём поспи 15–19 перед сменой.'];
+  return['Полный выходной','Обычный режим: сон <b>23:00–08:00</b>. Сегодня лучший день для врачей, документов и поездок.']}
+function hero(){const ns=nextShift(),now=new Date();
+  if(!ns){$('hBig').textContent='—';return}
+  if(ns.now){$('hLbl').textContent='Ты на смене';$('hBig').textContent='ещё '+dur(ns.b-now);$('hSub').textContent='До '+tt(+ns.b)+'. За смену: '+money(earn(ns.s))}
+  else{$('hLbl').textContent='Следующая смена через';$('hBig').textContent=dur(ns.a-now);const d=P(dIn(+ns.a,priZ()));$('hSub').textContent=DOW[d.getDay()]+', '+fmtD(d)+', '+tt(+ns.a)}
+  $('hSw').classList.toggle('hide',!A());$('hSw').textContent='Время: '+tzl(priZ())+' ⇄ '+(A()?tzl(secZ()):'');
+  const[t,x]=tipFor(todayS());$('hTip').innerHTML='<div class="lbl">Сегодня: '+t+'</div>'+x}
+
+/* ---- календарь ---- */
+let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
+const KL={work:'ночь',extra:'доп',rest:'отсып',off:'',skip:'пропуск',sick:'больн.',vac:'отпуск'};
+function cal(){const y=view.getFullYear(),m=view.getMonth();$('mTitle').textContent=MON[m]+' '+y;
+  const first=new Date(y,m,1),lead=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),today=todayS();
+  let h=['пн','вт','ср','чт','пт','сб','вс'].map(d=>'<div class="dow">'+d+'</div>').join('');
+  for(let i=0;i<lead;i++)h+='<div class="c e"></div>';
+  for(let d=1;d<=days;d++){const s=ymd(new Date(y,m,d)),k=kind(s),r=rec(s),e=earn(s);
+    h+='<button class="c '+k+(s===today?' today':'')+'" data-d="'+s+'" aria-label="'+d+' '+MONG[m]+', '+(KL[k]||'выходной')+'"><span class="n">'+d+'</span><span class="k">'+(KL[k]||'')+(num(r.mult)&&num(r.mult)!==1?' ×'+num(r.mult):'')+'</span><span class="s">'+(e?Math.round(e).toLocaleString('ru-RU'):'')+'</span>'+(r.note?'<i class="dot"></i>':'')+(d===1||d===15?'<span class="pay">ЗП</span>':'')+'</button>'}
+  $('grid').innerHTML=h;
+  const t=sumRange(new Date(y,m,1),new Date(y,m,days));let ex=0;for(let d=1;d<=days;d++)if(rec(ymd(new Date(y,m,d))).st==='extra')ex++;
+  $('mK').innerHTML=kp('Смен в месяце',t.n+(ex?' (доп '+ex+')':''))+kp('Заработано',money(t.e))+kp('Часов',Math.round(t.h))+kp('В среднем за смену',t.n?money(t.e/t.n):'—');
+  const ns=[];for(let d=1;d<=days;d++){const s=ymd(new Date(y,m,d));if(rec(s).note)ns.push('<div class="card" data-d="'+s+'" style="cursor:pointer"><div class="lbl">'+fmtD(P(s))+' · '+esc(ST[rec(s).st||'']||'')+'</div><div class="note">'+esc(rec(s).note)+'</div></div>')}
+  $('mNotes').innerHTML=ns.join('')||'<p class="muted">Заметок пока нет.</p>'}
+const kp=(l,v)=>'<div class="card"><div class="lbl">'+l+'</div><div class="v">'+esc(v)+'</div></div>';
+
+/* ---- выплаты ---- */
+function pays(){$('payRule').textContent=S.set.rule==='prev'?'1-го числа приходит зарплата за 1–15 прошлого месяца, 15-го — за 16-е и до конца прошлого месяца.':'15-го приходит зарплата за 1–15 этого месяца, 1-го — за 16-е и до конца прошлого.';
+  const st=P(S.set.start),now=P(todayS()),list=[];let d=new Date(st.getFullYear(),st.getMonth(),1);const end=new Date(now.getFullYear(),now.getMonth()+3,1);
+  for(;d<end;d=new Date(d.getFullYear(),d.getMonth()+1,1))for(const day of[1,15]){const pd=new Date(d.getFullYear(),d.getMonth(),day),k=ymd(pd),[a,b]=period(k),t=sumRange(a,b),p=S.pays[k]||{};if(t.n||t.e||num(p.got)!=null)list.push({k,pd,a,b,t,p})}
+  if(!list.length){$('payList').innerHTML='<p class="muted">Пока нечего показывать.</p>';return}
+  const today=P(todayS());
+  $('payList').innerHTML=list.map(x=>{const g=num(x.p.got),df=g!=null?g-x.t.e:null;let s;
+    if(g!=null)s=Math.abs(df)<1?'<span class="st ok">получено</span>':df<0?'<span class="st bad">недоплата '+money(-df)+'</span>':'<span class="st ok">больше на '+money(df)+'</span>';
+    else s=x.pd<=today?'<span class="st bad">ещё не пришло?</span>':diff(today,x.pd)<=3?'<span class="st soon">скоро</span>':'<span class="st wait">ожидается</span>';
+    return'<div class="card"><div class="row"><b>'+fmtD(x.pd)+'</b>'+s+'</div><div class="muted">за '+x.a.getDate()+'–'+fmtD(x.b)+' · смен: '+x.t.n+', часов: '+Math.round(x.t.h)+'</div>'+
+    '<div class="row" style="margin-top:6px"><span>Должны заплатить</span><span class="num"><b>'+money(x.t.e)+'</b></span></div>'+
+    '<div class="two"><div><label for="g'+x.k+'">Пришло</label><input type="number" step="any" inputmode="decimal" id="g'+x.k+'" data-pay="'+x.k+'" data-f="got" value="'+(g??'')+'"></div><div><label for="n'+x.k+'">Комментарий</label><input id="n'+x.k+'" data-pay="'+x.k+'" data-f="note" value="'+esc(x.p.note||'')+'"></div></div></div>'}).join('')}
+
+/* ---- итоги ---- */
+function sums(){const st=P(S.set.start),now=P(todayS());let all={e:0,n:0,h:0},got=0,owed=0;const ms=[];
+  const keys=Object.keys(S.days).sort();const first=keys[0]&&P(keys[0])<st?P(keys[0]):st;
+  for(let d=new Date(first.getFullYear(),first.getMonth(),1);d<=new Date(now.getFullYear(),now.getMonth()+1,0);d=new Date(d.getFullYear(),d.getMonth()+1,1)){const t=sumRange(d,new Date(d.getFullYear(),d.getMonth()+1,0));if(t.n||t.e)ms.push({d,t});all.e+=t.e;all.n+=t.n;all.h+=t.h}
+  const td=ymd(now);for(const k in S.pays)got+=num(S.pays[k].got)||0;
+  for(let d=st;ymd(d)<=td;d=add(d,1)){const s=ymd(d),pd=paydayOf(s);if(pd&&num((S.pays[pd]||{}).got)==null)owed+=earn(s)}
+  $('allK').innerHTML=kp('Заработано всего',money(all.e))+kp('Получено',money(got))+kp('Ждёт выплаты',money(owed))+kp('Смен / часов',all.n+' / '+Math.round(all.h));
+  const mx=Math.max(1,...ms.map(x=>x.t.e));
+  $('byMonth').innerHTML=ms.reverse().map(x=>'<div class="card"><div class="row"><span style="text-transform:capitalize">'+MON[x.d.getMonth()]+' '+x.d.getFullYear()+'</span><span class="num"><b>'+money(x.t.e)+'</b></span></div><div class="muted">смен '+x.t.n+', часов '+Math.round(x.t.h)+'</div><div class="bar"><i style="width:'+(x.t.e/mx*100).toFixed(1)+'%"></i></div></div>').join('')||'<p class="muted">Укажи ставку в настройках, и здесь появятся суммы.</p>'}
+
+/* ---- сон ---- */
+function sleep(){const t=P(todayS());let h='';for(let i=0;i<7;i++){const d=add(t,i),s=ymd(d),[a,b]=tipFor(s);h+='<div class="card"><div class="row"><b>'+(i===0?'Сегодня':i===1?'Завтра':DOW[d.getDay()]+', '+fmtD(d))+'</b><span class="st '+(isWork(s)?'soon':'wait')+'">'+a+'</span></div><div class="note">'+b+'</div></div>'}$('sleepPlan').innerHTML=h}
+
+/* ---- редактор дня ---- */
+let cur=null,draft={};
+function openDay(s){cur=s;draft={...rec(s)};const d=P(s);$('eT').textContent=DOW[d.getDay()]+', '+fmtD(d);
+  const sc=sched(s);$('eSched').textContent='По графику: '+(sc==='work'?'ночь '+S.set.from+'–'+S.set.to+' '+tzl(W()):sc==='rest'?'отсыпной':'выходной');
+  $('eMult').value=draft.mult??'';$('eHrs').value=draft.hrs??'';$('eAmt').value=draft.amt??'';$('eBon').value=draft.bonus??'';$('eNote').value=draft.note||'';
+  drawE();$('sheet').classList.add('open');$('eX').focus()}
+function drawE(){$('eSt').innerHTML=Object.entries(ST).map(([k,v])=>'<button data-st="'+k+'" class="'+((draft.st||'')===k?'on':'')+'">'+v+'</button>').join('');
+  const m=num(draft.mult)??1;$('eMc').innerHTML=[1,1.5,2,2.5,3].map(v=>'<button data-m="'+v+'" class="'+(m===v?'on':'')+'">×'+v+'</button>').join('');
+  const tmp=S.days[cur];S.days[cur]=draft;const e=earn(cur),w=isWork(cur);S.days[cur]=tmp;if(!tmp)delete S.days[cur];
+  $('eAmt').placeholder=w?String((+S.set.rate||0)*m):'0';
+  $('eHrs').placeholder=String(shiftLen());
+  $('eCalc').textContent=(+S.set.rate?'':'Ставка не указана — задай её в настройках. ')+'Итого за день: '+money(e)+(num(draft.amt)!=null?' (сумма вручную)':w?' = '+(+S.set.rate||0)+' × '+m+(num(draft.bonus)?' + '+num(draft.bonus):''):'')}
+function closeE(){$('sheet').classList.remove('open');cur=null}
+$('eSt').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;draft.st=b.dataset.st;drawE()});
+$('eMc').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;draft.mult=+b.dataset.m;$('eMult').value=draft.mult;drawE()});
+for(const[id,f]of[['eMult','mult'],['eHrs','hrs'],['eAmt','amt'],['eBon','bonus'],['eNote','note']])$(id).addEventListener('input',e=>{draft[f]=e.target.value;if(f!=='note')drawE()});
+$('eSave').onclick=()=>{const r={};for(const k of['st','mult','hrs','amt','bonus','note']){const v=draft[k];if(v!==''&&v!=null&&!(k==='mult'&&+v===1))r[k]=k==='note'||k==='st'?v:+v}
+  if(Object.keys(r).length)S.days[cur]=r;else delete S.days[cur];save();closeE();all()};
+$('eReset').onclick=()=>{delete S.days[cur];save();closeE();all()};
+$('eX').onclick=closeE;$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeE()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)closeE()});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d&&!d.classList.contains('e'))openDay(d.dataset.d)});
+
+/* ---- вкладки, навигация ---- */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  for(const t of['cal','pay','sum','sleep','set'])$('t-'+t).classList.toggle('hide',t!==b.dataset.tab)});
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);cal()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);cal()};
+$('payList').addEventListener('input',e=>{const i=e.target.closest('[data-pay]');if(!i)return;const k=i.dataset.pay,p=S.pays[k]||(S.pays[k]={});
+  if(i.dataset.f==='got'){if(i.value==='')delete p.got;else p.got=+i.value}else p.note=i.value;if(!Object.keys(p).length)delete S.pays[k];save();sums()});
+$('payList').addEventListener('change',pays);
+
+/* ---- настройки ---- */
+const SF={sTz:'tz',sTz2:'tz2',sStart:'start',sOn:'on',sOff:'off',sFrom:'from',sTo:'to',sRate:'rate',sCur:'cur',sRule:'rule'};
+const opts=Object.entries(TZ).map(([z,l])=>'<option value="'+z+'">'+l+'</option>').join('');
+$('sTz').innerHTML=opts;$('sTz2').innerHTML='<option value="">Не показывать</option>'+opts;
+function fillSet(){for(const id in SF)$(id).value=S.set[SF[id]]??'';document.querySelectorAll('.zl').forEach(e=>e.textContent=tzl(W()))}
+for(const id in SF)$(id).addEventListener('change',e=>{let v=e.target.value;if(['on','off','rate'].includes(SF[id]))v=+v||0;if(SF[id]==='start'&&!v)return;
+  if(SF[id]==='tz'){const o=W(),a=zoned(S.set.start,S.set.from,o),b=zoned(S.set.start,S.set.to,o);S.set.start=dIn(a,v);S.set.from=tIn(a,v);S.set.to=tIn(b,v)}
+  S.set[SF[id]]=v;save();all()});
+$('hSw').onclick=()=>{S.set.show=S.set.show==='a'?'w':'a';save();hero()};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('bMsg').textContent='Скопировано. Сохрани в заметках телефона.'}catch(e){$('bIn').value=JSON.stringify(S);$('bMsg').textContent='Скопируй текст из поля выше вручную.'}};
+$('bLoad').onclick=()=>{try{const x=JSON.parse($('bIn').value);if(!x.set)throw 0;merge(x);save();all();$('bMsg').textContent='Восстановлено.'}catch(e){$('bMsg').textContent='Не получилось прочитать копию.'}};
+
+function all(){fillSet();hero();cal();pays();sums();sleep()}
+all();setInterval(hero,30000);
+
+if(first){document.querySelector('[data-tab=set]').click();$('welcome').classList.remove('hide')}
+$('wDone').onclick=()=>{$('welcome').classList.add('hide');save();document.querySelector('[data-tab=cal]').click();window.scrollTo(0,0)};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
